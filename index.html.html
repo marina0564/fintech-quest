@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Цифровой сейф: Навстречу финансовым технологиям</title>
+<style>
+:root{--bg:#0b132b;--card:#1c2541;--panel:#3a506b;--cyan:#00f5d4;--gold:#fee440;--ok:#06d6a0;--err:#ef476f;--txt:#f8f9fa;--mut:#adb5bd}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:radial-gradient(circle at top,#1c2541,#0b132b);color:var(--txt);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:12px}
+.app{width:100%;max-width:880px;background:var(--card);border:2px solid var(--panel);border-radius:18px;padding:20px;box-shadow:0 15px 40px rgba(0,0,0,.6);position:relative}
+.snd{position:absolute;top:14px;right:14px;background:var(--panel);color:#fff;border:1px solid #5c7696;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:.85rem}
+h1{text-align:center;color:var(--cyan);font-size:1.55rem;margin-bottom:4px;padding-right:75px}
+.sub{text-align:center;color:var(--mut);font-size:.92rem;margin-bottom:14px}
+.vault{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;background:var(--bg);padding:10px;border-radius:12px;border:1px solid var(--panel);margin-bottom:14px}
+.slot{width:36px;height:38px;border:2px solid #4a6282;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;background:#131d3b;color:var(--mut);transition:.3s}
+.slot.open{border-color:var(--gold);background:rgba(254,228,64,.18);color:var(--gold);transform:scale(1.06)}
+.hud{display:flex;justify-content:space-between;font-size:.92rem;color:var(--mut);margin-bottom:12px;padding:0 4px;flex-wrap:wrap;gap:8px}
+.scr{display:none}.scr.act{display:block;animation:fi .3s}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.box{background:var(--bg);border:1px solid var(--panel);border-radius:14px;padding:18px;margin-bottom:14px;line-height:1.48}
+.inp{width:100%;max-width:360px;padding:11px;margin:14px auto;display:block;border-radius:9px;border:2px solid var(--panel);background:var(--card);color:#fff;font-size:1rem;text-align:center}
+.inp:focus{outline:none;border-color:var(--cyan)}
+.btn{background:linear-gradient(135deg,var(--cyan),#00bbf9);color:#0b132b;border:none;padding:12px 26px;border-radius:10px;font-weight:800;font-size:1rem;cursor:pointer;transition:.2s;display:inline-block}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,245,212,.3)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn-g{background:linear-gradient(135deg,var(--gold),#f59e0b)}
+.st-title{color:var(--gold);font-size:1.15rem;font-weight:700;margin-bottom:6px}
+.st-task{color:#e2e8f0;font-size:.98rem;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.opt{background:var(--panel);border:2px solid #526d8e;color:#fff;padding:11px 13px;border-radius:10px;text-align:left;cursor:pointer;font-size:.94rem;transition:.15s;line-height:1.35}
+.opt:hover:not(:disabled){border-color:var(--cyan);background:#476282}
+.opt.sel{border-color:var(--gold);background:#4b5e38}
+.opt.ok{background:var(--ok)!important;border-color:#fff!important;color:#06281e!important;font-weight:700}
+.opt.err{background:var(--err)!important;border-color:#fff!important}
+.pair-col{display:flex;flex-direction:column;gap:8px}
+.blank{display:inline-block;min-width:110px;padding:2px 8px;margin:2px;border-bottom:2px dashed var(--gold);color:var(--gold);font-weight:700;cursor:pointer;text-align:center;background:rgba(255,255,255,.06);border-radius:4px}
+.blank.act{background:rgba(0,245,212,.2);border-color:var(--cyan)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--panel);border:1px solid var(--cyan);color:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:.9rem}
+.chip.used{opacity:.35;pointer-events:none}
+.mem-wrap{display:grid;grid-template-columns:1.3fr .7fr;gap:14px;align-items:center}
+@media(max-width:650px){.mem-wrap{grid-template-columns:1fr}}
+.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mcard{height:76px;background:var(--panel);border:2px solid #5c7696;border-radius:9px;display:flex;align-items:center;justify-content:center;text-align:center;padding:5px;font-size:.78rem;font-weight:600;cursor:pointer;user-select:none;transition:.25s}
+.mcard.face{background:#131d3b;border-color:var(--cyan);color:#fff}
+.mcard.done{background:rgba(6,214,160,.22);border-color:var(--ok);color:var(--ok);cursor:default}
+.puzzle{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);width:100%;max-width:210px;height:140px;margin:0 auto;border:2px solid var(--gold);border-radius:10px;overflow:hidden;background:#090f21}
+.pcell{border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:1.5rem;opacity:.12;transition:.4s;background:linear-gradient(135deg,#1d4ed8,#0ea5e9)}
+.pcell.rev{opacity:1}
+.player-banner{background:rgba(0,245,212,.12);border:1px solid var(--cyan);color:var(--cyan);padding:8px 14px;border-radius:10px;font-size:1.05rem;font-weight:700;margin-bottom:12px;display:inline-block}
+.word-slots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0}
+.wslot{width:38px;height:44px;border:2px solid var(--cyan);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:800;background:#131d3b;color:var(--gold);cursor:pointer}
+.pool{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0}
+.pbtn{width:42px;height:44px;background:var(--panel);border:2px solid var(--gold);color:#fff;font-size:1.2rem;font-weight:800;border-radius:8px;cursor:pointer}
+.pbtn.used{opacity:.25;pointer-events:none}
+.msg{margin-top:10px;padding:10px;border-radius:8px;font-size:.94rem;display:none}
+.msg.show{display:block}
+.msg.ok{background:rgba(6,214,160,.18);border:1px solid var(--ok);color:#80ffdb}
+.msg.err{background:rgba(239,71,111,.18);border:1px solid var(--err);color:#ffccd5}
+.cert{border:3px double var(--gold);border-radius:16px;padding:22px;background:linear-gradient(145deg,#131d3b,#1c2541);text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+<button class="snd" id="sndBtn" onclick="toggleSnd()">🔊 Звук</button>
+<h1>🔐 Цифровой сейф: Финтех</h1>
+<div class="sub">Пройди 12 этапов, собери все фрагменты кода и расшифруй ключевое слово на 13-м этапе!</div>
+
+<div class="vault" id="vault"></div>
+
+<!-- СТАРТ -->
+<div id="s-start" class="scr act">
+<div class="box" style="text-align:center">
+<p style="margin-bottom:10px">Во все времена люди стремились упростить свой быт — от примитивных орудий труда до современных цифровых технологий. Сегодня они открывают двери для беспрецедентных возможностей в финансовой сфере.</p>
+<p style="color:var(--cyan);font-weight:600">Наша квест-игра познакомит вас с цифровыми финансовыми технологиями. Пройдите 12 этапов, чтобы собрать все 12 зашифрованных частей кода и открыть сейф на 13-м этапе!</p>
+<input id="pName" class="inp" placeholder="Введите Фамилию и Имя (и группу)">
+<button class="btn" onclick="startQuest()">Открыть первый замок ➡</button>
+</div>
+</div>
+
+<!-- ЭТАПЫ 1-12 -->
+<div id="s-game" class="scr">
+<div class="hud">
+<span>👤 <strong id="hudName">Студент</strong></span>
+<span>Этап: <strong id="hudStep">1 / 13</strong></span>
+<span>Ошибок: <strong id="hudErr">0</strong></span>
+</div>
+<div class="box">
+<div class="st-title" id="stTitle"></div>
+<div class="st-task" id="stTask"></div>
+<div id="stageBody"></div>
+<div class="msg" id="msgBox"></div>
+</div>
+<div style="text-align:center">
+<button class="btn" id="actBtn" style="display:none" onclick="checkStage()">Проверить</button>
+<button class="btn btn-g" id="nxtBtn" style="display:none" onclick="nextStage()">Забрать часть кода и идти дальше 🔑</button>
+</div>
+</div>
+
+<!-- ЭТАП 13: СБОР СЛОВА -->
+<div id="s-word" class="scr">
+<div class="hud">
+<span>👤 <strong id="hudName13">Студент</strong></span>
+<span>Этап: <strong>13 / 13 (Финал)</strong></span>
+<span>Ошибок: <strong id="hudErr13">0</strong></span>
+</div>
+<div class="box" style="text-align:center">
+<div class="player-banner">👤 Участник квеста: <span id="wordPlayerName">Студент</span></div>
+<div class="st-title">🧩 Этап 13. Финальный замок сейфа!</div>
+<div class="st-task">Все 12 фрагментов кода получены и раскрыты вразброс! Нажимайте на буквы ниже, чтобы сложить зашифрованное ключевое слово из 12 букв (нажмите на букву в ячейке, чтобы убрать её):</div>
+<div class="word-slots" id="wordSlots"></div>
+<div class="pool" id="letterPool"></div>
+<div class="msg" id="wordMsg"></div>
+<button class="btn btn-g" onclick="clearWord()" style="margin-top:8px;padding:8px 18px;font-size:.9rem">Очистить ячейки</button>
+</div>
+</div>
+
+<!-- ФИНАЛ: СЕРТИФИКАТ -->
+<div id="s-end" class="scr">
+<div class="cert">
+<div style="font-size:2.6rem">🏆💳🔐</div>
+<h2 style="color:var(--gold);margin:8px 0">СЕРТИФИКАТ ЦИФРОВОГО ФИНАНСИСТА</h2>
+<p style="font-size:1.1rem;margin:8px 0">Подтверждает, что <strong id="endName" style="color:var(--cyan);font-size:1.3rem"></strong></p>
+<p style="color:#e2e8f0">успешно прошёл(а) все 13 этапов финтех-квеста и расшифровал(а) ключевое слово:</p>
+<div style="font-size:1.75rem;font-weight:900;letter-spacing:4px;color:var(--gold);margin:14px 0;padding:10px;background:var(--bg);border-radius:10px;border:1px solid var(--gold)">ЦИФРОВИЗАЦИЯ</div>
+<p id="endStats" style="font-size:1.05rem;margin-bottom:14px"></p>
+<button class="btn" onclick="location.reload()">🔄 Пройти заново</button>
+</div>
+</div>
+</div>
+
+<script>
+const TARGET = "ЦИФРОВИЗАЦИЯ";
+
+let snd = true, actx = null;
+function tone(f,t,d,dl=0){if(!snd)return;try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=t;o.frequency.setValueAtTime(f,actx.currentTime+dl);g.gain.setValueAtTime(.14,actx.currentTime+dl);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+dl+d);o.connect(g);g.connect(actx.destination);o.start(actx.currentTime+dl);o.stop(actx.currentTime+dl+d)}catch(e){}}
+function toggleSnd(){snd=!snd;document.getElementById('sndBtn').textContent=snd?"🔊 Звук":"🔇 Без звука"}
+
+let player="Студент", step=0, errors=0, keysCollected=0, wordUnlocked=false;
+
+function renderVault(){
+  const v=document.getElementById('vault'); v.innerHTML="";
+  for(let i=0;i<12;i++){
+    const d=document.createElement('div');
+    const isCollected = i < keysCollected;
+    d.className='slot'+(isCollected?' open':'');
+    if(wordUnlocked){
+      d.textContent = TARGET[i];
+    } else {
+      d.textContent = isCollected ? '🔑' : '🔒';
+    }
+    v.appendChild(d);
+  }
+}
+
+function showMsg(txt,ok){
+  const m=document.getElementById('msgBox');
+  m.className='msg show '+(ok?'ok':'err');
+  m.textContent=txt;
+}
+
+function startQuest(){
+  player=document.getElementById('pName').value.trim()||"Студент";
+  document.getElementById('hudName').textContent=player;
+  document.getElementById('s-start').classList.remove('act');
+  document.getElementById('s-game').classList.add('act');
+  step=0; errors=0; keysCollected=0; wordUnlocked=false;
+  renderVault(); loadStage();
+}
+
+function completeStage(text){
+  tone(523,'sine',.15,0); tone(659,'sine',.15,.1); tone(784,'sine',.25,.2);
+  if(keysCollected < step + 1) keysCollected = step + 1;
+  renderVault();
+  showMsg(`${text} Часть секретного кода получена! Собрано фрагментов: ${keysCollected} из 12.`,true);
+  document.getElementById('actBtn').style.display='none';
+  const nxt = document.getElementById('nxtBtn');
+  nxt.textContent = (step === 11) ? "Перейти к Этапу 13: Собрать слово 🔓" : "Забрать часть кода и идти дальше 🔑";
+  nxt.style.display='inline-block';
+}
+
+function nextStage(){
+  step++;
+  if(step<12) loadStage();
+  else{
+    document.getElementById('s-game').classList.remove('act');
+    document.getElementById('s-word').classList.add('act');
+    document.getElementById('hudName13').textContent=player;
+    document.getElementById('hudErr13').textContent=errors;
+    document.getElementById('wordPlayerName').textContent=player;
+    initWordBuilder();
+  }
+}
+
+let stState={};
+
+function loadStage(){
+  document.getElementById('hudStep').textContent=`${step+1} / 13`;
+  document.getElementById('hudErr').textContent=errors;
+  document.getElementById('msgBox').className='msg';
+  document.getElementById('actBtn').style.display='none';
+  document.getElementById('nxtBtn').style.display='none';
+  const body=document.getElementById('stageBody'); body.innerHTML="";
+  stState={};
+
+  if(step===0){
+    document.getElementById('stTitle').textContent="Этап 1. Словарь финансовых технологий";
+    document.getElementById('stTask').textContent="Нажмите на понятие слева, а затем на подходящее определение справа (5 пар):";
+    const pairs=[
+      ["СБП","Мгновенный перевод денег по номеру телефона в любой банк"],
+      ["Робоэдвайзинг","Инвестирование с помощью роботов-консультантов и ИИ"],
+      ["Цифровой рубль","Третья форма денег в виде цифрового кода в спецкошельке"],
+      ["Суперап","Суперприложение, объединяющее банк, АЗС, билеты и другие сервисы"],
+      ["QR-код","Графическое изображение с банковскими реквизитами для оплаты"]
+    ];
+    setupPairs(body, pairs);
+  }
+  else if(step===1){
+    document.getElementById('stTitle').textContent="Этап 2. Плюсы и минусы финансовых технологий";
+    document.getElementById('stTask').textContent="Определите для каждого утверждения, является ли оно плюсом (+) или минусом (–) финтеха:";
+    const items=[
+      {t:"Потребитель экономит собственное время", a:"+"},
+      {t:"Утечка персональных данных физических и юридических лиц", a:"-"},
+      {t:"Быстрое получение гражданами государственных социальных выплат", a:"+"},
+      {t:"Активизация цифрового мошенничества", a:"-"},
+      {t:"Отказ в кредите из-за автоматических алгоритмов скоринга", a:"-"}
+    ];
+    setupBinary(body, items, "Плюс (+)", "Минус (–)", "+", "-");
+  }
+  else if(step===2){
+    document.getElementById('stTitle').textContent="Этап 3. Национальная платёжная система «Мир»";
+    document.getElementById('stTask').textContent="Нажмите на пропуск в тексте, а затем выберите подходящее слово из списка ниже:";
+    const words=["2015","Национальная система платежных карт","Банку России","«Мир»","2023","за границей"];
+    const html=`Платёжная система была запущена в <span class="blank" data-i="0">___</span> году, тогда же проведение всех операций по картам любых платёжных систем стало осуществляться исключительно через АО «<span class="blank" data-i="1">___</span>». НСПК полностью подконтрольна <span class="blank" data-i="2">___</span>. <span class="blank" data-i="3">___</span> — это российская национальная платёжная система, которая занимается обработкой всех транзакций внутри страны и развитием выпуска собственных платёжных карт. В <span class="blank" data-i="4">___</span> году был зафиксирован резкий скачок эмиссии карт, связанный не только с вынужденным переходом на отечественный «пластик» российских банков. Карты национальной платёжной системы обрели спрос за счёт того, что продолжили функционировать в некоторых местах <span class="blank" data-i="5">___</span>.`;
+    setupBlanks(body, html, words);
+  }
+  else if(step===3){
+    document.getElementById('stTitle').textContent="Этап 4. Правда или вымысел о финтехе";
+    document.getElementById('stTask').textContent="Отделите реальные факты от распространённых мифов:";
+    const items=[
+      {t:"Мошенники могут звонить даже с официального номера банка, используя подмену номеров", a:"П"},
+      {t:"Криптовалюты и цифровые финансовые активы (ЦФА) — это одно и то же", a:"В"},
+      {t:"Мошенники могут оформить кредит, просто записав ваш голос по телефону", a:"В"},
+      {t:"Цифровой рубль — это третья форма денег после наличного и безналичного рубля", a:"П"},
+      {t:"Мошенники могут незаметно списать деньги с карты в метро через обычный терминал", a:"В"}
+    ];
+    setupBinary(body, items, "Правда", "Вымысел", "П", "В");
+  }
+  else if(step===4){
+    document.getElementById('stTitle').textContent="Этап 5. Угрозы и защита";
+    document.getElementById('stTask').textContent="Распределите факторы на предпосылки мошенничества и меры профилактики:";
+    const items=[
+      {t:"Увеличение объёма сделок вне личного контакта участников", a:"У"},
+      {t:"Проверка существования компании в государственных реестрах", a:"З"},
+      {t:"Осторожность при использовании общественных Wi-Fi сетей", a:"З"},
+      {t:"Снижение возраста участников финансовых сделок", a:"У"},
+      {t:"Установка надёжного антивирусного программного обеспечения", a:"З"}
+    ];
+    setupBinary(body, items, "Предпосылка (угроза)", "Профилактика (защита)", "У", "З");
+  }
+  else if(step===5){
+    document.getElementById('stTitle').textContent="Этап 6. О чём идёт речь?";
+    document.getElementById('stTask').textContent="Выберите точный финансовый термин для каждого описания:";
+    const qs=[
+      {q:"Стикеры со встроенным чипом наклеиваются на телефон для оплаты покупок в магазине:", opts:["Кешбэк","Бесконтактность платежей","Токен","Суперап"], c:1},
+      {q:"Личный или семейный резервный фонд на случай непредвиденных жизненных обстоятельств:", opts:["Финансовая подушка безопасности","Личный финансовый план","Финансовая безопасность","Кешбэк"], c:0},
+      {q:"Возврат части средств, потраченных на покупки по банковской карте:", opts:["Робоэдвайзинг","Кешбэк","Дивиденд","Эквайринг"], c:1}
+    ];
+    setupQuizSeq(body, qs);
+  }
+  else if(step===6){
+    document.getElementById('stTitle').textContent="Этап 7. Мемори: Наличные и безналичные расчёты";
+    document.getElementById('stTask').textContent="Переворачивайте по 2 карточки, чтобы найти все 6 пар и открыть картинку-пазл:";
+    setupMemory(body);
+  }
+  else if(step===7){
+    document.getElementById('stTitle').textContent="Этап 8. Финансовые риски и защита";
+    document.getElementById('stTask').textContent="Соедините вид финансового риска (слева) с верным способом защиты от него (справа):";
+    const pairs=[
+      ["Инфляционный риск","Сберегательный вклад; при высокой инфляции — золото, валюта"],
+      ["Сберегательный риск","Система страхования вкладов и выбор надёжных банков"],
+      ["Физический риск","Оформление полиса страхования жизни, здоровья и имущества"],
+      ["Предпринимательский риск","Разделение риска с партнёрами и разграничение имущества семьи и фирмы"],
+      ["Риск мошенничества","Знание законов и своевременное обращение в полицию"]
+    ];
+    setupPairs(body, pairs);
+  }
+  else if(step===8){
+    document.getElementById('stTitle').textContent="Этап 9. Цифровая грамотность и наджинг";
+    document.getElementById('stTask').textContent="Ответьте на 3 вопроса теста:";
+    const qs=[
+      {q:"Что такое цифровая грамотность?", opts:[
+        "Умение писать сложные программы на Python",
+        "Набор знаний и умений для безопасного и эффективного использования цифровых технологий и интернета",
+        "Покупка самых дорогих смартфонов",
+        "Чтение бумажных книг о компьютерах"
+      ], c:1},
+      {q:"Что такое цифровое потребление?", opts:[
+        "Использование различных цифровых ресурсов и базовых навыков компьютерной грамотности",
+        "Отказ от интернета в пользу наличных денег",
+        "Ремонт компьютерной техники",
+        "Работа только в одной программе"
+      ], c:0},
+      {q:"Что относится к инструментам цифрового наджинга (подталкивания к полезным финансовым привычкам)?", opts:[
+        "Азартные онлайн-игры",
+        "Автоматическая оплата ЖКХ и приложения контроля личных расходов",
+        "Передача паролей третьим лицам",
+        "Отключение уведомлений от банка"
+      ], c:1}
+    ];
+    setupQuizSeq(body, qs);
+  }
+  else if(step===9){
+    document.getElementById('stTitle').textContent="Этап 10. Памятка кибербезопасности";
+    document.getElementById('stTask').textContent="Выберите ВСЕ правильные правила защиты от мошенников в интернете (5 верных пунктов) и нажмите «Проверить»:";
+    const opts=[
+      {t:"Завести отдельную карту для оплаты покупок в интернете", ok:true},
+      {t:"Сообщить код из СМС сотруднику банка, если он звонит с официального номера", ok:false},
+      {t:"При обнаружении чужой операции срочно обратиться в банк", ok:true},
+      {t:"Не реже одного раза в месяц менять пароли", ok:true},
+      {t:"Помнить правило «бесплатный сыр только в мышеловке» и игнорировать письма о выигрышах", ok:true},
+      {t:"Никому не сообщать пароли и ПИН-коды от банковских карт", ok:true},
+      {t:"Переходить по ссылкам из незнакомых рассылок для проверки баланса", ok:false}
+    ];
+    stState.sel=new Set(); stState.opts=opts;
+    const g=document.createElement('div'); g.className='grid2';
+    opts.forEach((o,i)=>{
+      const b=document.createElement('button'); b.className='opt'; b.textContent=o.t;
+      b.onclick=()=>{
+        if(stState.sel.has(i)){stState.sel.delete(i);b.classList.remove('sel')}
+        else{stState.sel.add(i);b.classList.add('sel')}
+      };
+      g.appendChild(b);
+    });
+    body.appendChild(g);
+    document.getElementById('actBtn').style.display='inline-block';
+  }
+  else if(step===10){
+    document.getElementById('stTitle').textContent="Этап 11. Цифровизация экономики РФ";
+    document.getElementById('stTask').textContent="Соотнесите цель государственной программы и конкретную меру её реализации:";
+    const pairs=[
+      ["Обеспечение доступа в интернет социально значимых объектов","Установка Wi-Fi в общественных местах и учреждениях"],
+      ["Подготовка кадров для работы в цифровой экономике","Увеличение бюджетных мест на ИТ-специальности"],
+      ["Обеспечение безопасности цифровых данных","Внедрение и использование технологий биометрии"]
+    ];
+    setupPairs(body, pairs);
+  }
+  else if(step===11){
+    document.getElementById('stTitle').textContent="Этап 12. Технологии современного банка";
+    document.getElementById('stTask').textContent="Нажмите на пропуск и вставьте название подходящей банковской технологии:";
+    const words=["Система быстрых платежей","Роботы-инвесторы","Единая биометрическая система","Блокчейн","Голосовые помощники"];
+    const html=`1. Сервис, запущенный в 2019 году для переводов по номеру телефона: <span class="blank" data-i="0">___</span>.<br>
+    2. Программы на базе нейросетей для решений об инвестициях: <span class="blank" data-i="1">___</span>.<br>
+    3. Платформа удалённой идентификации клиента (запущена в 2018 г.): <span class="blank" data-i="2">___</span>.<br>
+    4. Технология распределённого и безопасного хранения финансовых данных: <span class="blank" data-i="3">___</span>.<br>
+    5. Технология управления счётом с помощью голосовых команд: <span class="blank" data-i="4">___</span>.`;
+    setupBlanks(body, html, words);
+  }
+}
+
+function shuffle(a){const c=[...a];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c}
+
+function setupPairs(body, pairs){
+  stState={leftSel:null, matched:0, total:pairs.length};
+  const wrap=document.createElement('div'); wrap.className='grid2';
+  const colL=document.createElement('div'); colL.className='pair-col';
+  const colR=document.createElement('div'); colR.className='pair-col';
+  const rList=shuffle(pairs.map((p,i)=>({txt:p[1],id:i})));
+  pairs.forEach((p,i)=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=p[0]; b.dataset.id=i;
+    b.onclick=()=>{
+      if(b.classList.contains('ok'))return;
+      colL.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); stState.leftSel=b;
+    };
+    colL.appendChild(b);
+  });
+  rList.forEach(item=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=item.txt; b.dataset.id=item.id;
+    b.onclick=()=>{
+      if(b.classList.contains('ok')||!stState.leftSel)return;
+      if(stState.leftSel.dataset.id===b.dataset.id){
+        tone(600,'sine',.15);
+        stState.leftSel.classList.remove('sel'); stState.leftSel.classList.add('ok');
+        b.classList.add('ok'); stState.leftSel=null; stState.matched++;
+        if(stState.matched===stState.total) completeStage("Все пары соединены верно!");
+      }else{
+        tone(200,'sawtooth',.2); errors++; document.getElementById('hudErr').textContent=errors;
+        b.classList.add('err'); setTimeout(()=>b.classList.remove('err'),450);
+      }
+    };
+    colR.appendChild(b);
+  });
+  wrap.appendChild(colL); wrap.appendChild(colR); body.appendChild(wrap);
+}
+
+function setupBinary(body, items, lblA, lblB, codeA, codeB){
+  stState={idx:0, items};
+  const card=document.createElement('div'); card.style.cssText="font-size:1.1rem;font-weight:700;padding:14px;background:#131d3b;border-radius:10px;margin-bottom:12px;text-align:center";
+  const btns=document.createElement('div'); btns.className='grid2';
+  const b1=document.createElement('button'); b1.className='opt'; b1.style.textAlign='center'; b1.textContent=lblA;
+  const b2=document.createElement('button'); b2.className='opt'; b2.style.textAlign='center'; b2.textContent=lblB;
+  const upd=()=>{card.textContent=`(${stState.idx+1}/${items.length}) ${items[stState.idx].t}`};
+  const ans=(code,btn)=>{
+    if(items[stState.idx].a===code){
+      tone(600,'sine',.12); stState.idx++;
+      if(stState.idx>=items.length){b1.disabled=b2.disabled=true; completeStage("Отлично разобрались!")}
+      else upd();
+    }else{
+      tone(200,'sawtooth',.2); errors++; document.getElementById('hudErr').textContent=errors;
+      btn.classList.add('err'); setTimeout(()=>btn.classList.remove('err'),400);
+    }
+  };
+  b1.onclick=()=>ans(codeA,b1); b2.onclick=()=>ans(codeB,b2);
+  btns.appendChild(b1); btns.appendChild(b2); body.appendChild(card); body.appendChild(btns); upd();
+}
+
+function setupBlanks(body, html, words){
+  stState={words, activeSlot:0, filled:new Array(words.length).fill(null)};
+  const p=document.createElement('div'); p.style.lineHeight="1.9"; p.innerHTML=html;
+  const chips=document.createElement('div'); chips.className='chips';
+  const slots=p.querySelectorAll('.blank');
+  const setAct=(i)=>{slots.forEach(s=>s.classList.remove('act')); if(slots[i]){slots[i].classList.add('act'); stState.activeSlot=i}};
+  slots.forEach((s,i)=>{
+    s.onclick=()=>{
+      if(stState.filled[i]!==null){
+        const prevOrig=stState.filled[i];
+        const prevChip=[...chips.children].find(x=>+x.dataset.orig===prevOrig);
+        if(prevChip) prevChip.classList.remove('used');
+        stState.filled[i]=null; s.textContent="___";
+      }
+      setAct(i);
+    };
+  });
+  shuffle(words.map((w,i)=>({w,i}))).forEach(obj=>{
+    const c=document.createElement('button'); c.className='chip'; c.textContent=obj.w; c.dataset.orig=obj.i;
+    c.onclick=()=>{
+      const idx=stState.activeSlot;
+      if(stState.filled[idx]!==null){
+        const prevOrig=stState.filled[idx];
+        const prevChip=[...chips.children].find(x=>+x.dataset.orig===prevOrig);
+        if(prevChip) prevChip.classList.remove('used');
+      }
+      slots[idx].textContent=obj.w; stState.filled[idx]=obj.i; c.classList.add('used');
+      const nextEmpty=stState.filled.indexOf(null);
+      if(nextEmpty!==-1) setAct(nextEmpty);
+    };
+    chips.appendChild(c);
+  });
+  body.appendChild(p); body.appendChild(chips); setAct(0);
+  document.getElementById('actBtn').style.display='inline-block';
+}
+
+function setupQuizSeq(body, qs){
+  stState={idx:0, qs};
+  const qEl=document.createElement('div'); qEl.style.cssText="font-weight:700;font-size:1.05rem;margin-bottom:10px";
+  const g=document.createElement('div'); g.className='grid2';
+  const render=()=>{
+    const cur=qs[stState.idx];
+    qEl.textContent=`Вопрос ${stState.idx+1} из ${qs.length}: ${cur.q}`;
+    g.innerHTML="";
+    cur.opts.forEach((o,i)=>{
+      const b=document.createElement('button'); b.className='opt'; b.textContent=o;
+      b.onclick=()=>{
+        if(i===cur.c){
+          tone(600,'sine',.14); stState.idx++;
+          if(stState.idx>=qs.length){g.innerHTML=""; completeStage("Все ответы верны!")}
+          else render();
+        }else{
+          tone(200,'sawtooth',.2); errors++; document.getElementById('hudErr').textContent=errors;
+          b.classList.add('err');
+        }
+      };
+      g.appendChild(b);
+    });
+  };
+  body.appendChild(qEl); body.appendChild(g); render();
+}
+
+function setupMemory(body){
+  const deckData=[
+    {id:1,t:"Банковская карта"},{id:1,t:"Безналичный расчёт"},
+    {id:2,t:"Электронный кошелёк"},{id:2,t:"Безналичный расчёт"},
+    {id:3,t:"Криптовалюта"},{id:3,t:"Безналичный расчёт"},
+    {id:4,t:"Оплата из рук в руки"},{id:4,t:"Наличный расчёт"},
+    {id:5,t:"Через банкомат наличными"},{id:5,t:"Наличный расчёт"},
+    {id:6,t:"Оплата по банковскому счёту"},{id:6,t:"Безналичный расчёт"}
+  ];
+  const cards=shuffle(deckData);
+  const wrap=document.createElement('div'); wrap.className='mem-wrap';
+  const grid=document.createElement('div'); grid.className='mem-grid';
+  const puz=document.createElement('div'); puz.className='puzzle';
+  const icons=["💳","📱","🏦","🛡️","💎","✅"];
+  for(let i=0;i<6;i++){const c=document.createElement('div');c.className='pcell';c.textContent=icons[i];puz.appendChild(c)}
+  let flipped=[], found=0, lock=false;
+  cards.forEach(item=>{
+    const el=document.createElement('div'); el.className='mcard'; el.textContent="❓";
+    el.onclick=()=>{
+      if(lock||el.classList.contains('face')||el.classList.contains('done'))return;
+      el.classList.add('face'); el.textContent=item.t; flipped.push({el,item});
+      if(flipped.length===2){
+        lock=true;
+        const [a,b]=flipped;
+        if(a.item.id===b.item.id && a.item.t!==b.item.t){
+          tone(620,'sine',.15);
+          setTimeout(()=>{
+            a.el.classList.add('done'); b.el.classList.add('done');
+            puz.children[found].classList.add('rev');
+            found++; flipped=[]; lock=false;
+            if(found===6) completeStage("Пазл собран и все пары найдены!");
+          },350);
+        }else{
+          tone(200,'sawtooth',.2); errors++; document.getElementById('hudErr').textContent=errors;
+          setTimeout(()=>{
+            a.el.classList.remove('face'); a.el.textContent="❓";
+            b.el.classList.remove('face'); b.el.textContent="❓";
+            flipped=[]; lock=false;
+          },750);
+        }
+      }
+    };
+    grid.appendChild(el);
+  });
+  wrap.appendChild(grid); wrap.appendChild(puz); body.appendChild(wrap);
+}
+
+function checkStage(){
+  if(step===2 || step===11){
+    if(stState.filled.includes(null)){showMsg("Заполните все пропуски!",false);return}
+    const ok=stState.filled.every((val,idx)=>val===idx);
+    if(ok) completeStage("Текст восстановлен абсолютно точно!");
+    else{tone(200,'sawtooth',.2); errors++; document.getElementById('hudErr').textContent=errors; showMsg("Есть ошибки в подстановке слов. Нажмите на неверное слово в тексте, чтобы заменить его.",false)}
+  }else if(step===9){
+    let ok=true;
+    stState.opts.forEach((o,i)=>{if(o.ok!==stState.sel.has(i)) ok=false});
+    if(ok) completeStage("Все 5 правил безопасности выбраны верно!");
+    else{tone(200,'sawtooth',.2); errors++; document.getElementById('hudErr').textContent=errors; showMsg("Не совсем точно: проверьте, не выбрали ли вы вредный совет или не пропустили ли нужное правило (их 5).",false)}
+  }
+}
+
+let wArr=new Array(12).fill(null), poolLetters=[];
+function initWordBuilder(){
+  wArr=new Array(12).fill(null);
+  poolLetters=shuffle(TARGET.split('').map((ch,i)=>({ch,i})));
+  renderWordBuilder();
+}
+function renderWordBuilder(){
+  const ws=document.getElementById('wordSlots'); ws.innerHTML="";
+  const pl=document.getElementById('letterPool'); pl.innerHTML="";
+  for(let i=0;i<12;i++){
+    const s=document.createElement('div'); s.className='wslot';
+    s.textContent=wArr[i]?wArr[i].ch:"";
+    s.onclick=()=>{if(wArr[i]){wArr[i]=null;renderWordBuilder()}};
+    ws.appendChild(s);
+  }
+  poolLetters.forEach(item=>{
+    const b=document.createElement('button'); b.className='pbtn'; b.textContent=item.ch;
+    if(wArr.some(x=>x&&x.i===item.i)) b.classList.add('used');
+    b.onclick=()=>{
+      const empty=wArr.indexOf(null);
+      if(empty!==-1){wArr[empty]=item; tone(550,'sine',.1); renderWordBuilder(); checkFinalWord()}
+    };
+    pl.appendChild(b);
+  });
+}
+function clearWord(){wArr=new Array(12).fill(null);document.getElementById('wordMsg').className='msg';renderWordBuilder()}
+function checkFinalWord(){
+  if(wArr.includes(null))return;
+  const formed=wArr.map(x=>x.ch).join('');
+  if(formed===TARGET){
+    wordUnlocked=true;
+    renderVault();
+    tone(523,'sine',.15,0);tone(659,'sine',.15,.12);tone(784,'sine',.15,.24);tone(1046,'sine',.4,.36);
+    setTimeout(()=>{
+      document.getElementById('s-word').classList.remove('act');
+      document.getElementById('s-end').classList.add('act');
+      document.getElementById('endName').textContent=player;
+      let grade="5 (Отлично)";
+      if(errors>=3 && errors<=6) grade="4 (Хорошо)";
+      else if(errors>6) grade="3 (Удовлетворительно)";
+      document.getElementById('endStats').innerHTML=`Допущено ошибок в ходе квеста: <strong>${errors}</strong> | Рекомендуемая отметка: <strong style="color:var(--ok)">${grade}</strong>`;
+    },550);
+  }else{
+    tone(200,'sawtooth',.25);
+    const wm=document.getElementById('wordMsg'); wm.className='msg show err';
+    wm.textContent=`Получилось «${formed}» — пока неверно. Нажмите на буквы в ячейках, чтобы переставить их!`;
+  }
+}
+
+renderVault();
+</script>
+</body>
+</html>
